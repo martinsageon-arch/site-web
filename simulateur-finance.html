@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulateur Finance — Enveloppes fiscales</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f3;
+    --bg3: #eeeee9;
+    --text: #1a1a18;
+    --text2: #6b6b65;
+    --text3: #9a9a94;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.22);
+    --green: #1D9E75;
+    --green-bg: #E1F5EE;
+    --green-text: #085041;
+    --blue: #378ADD;
+    --blue-bg: #E6F1FB;
+    --blue-text: #0C447C;
+    --red: #E24B4A;
+    --red-bg: #FCEBEB;
+    --red-text: #791F1F;
+    --orange: #BA7517;
+    --orange-bg: #FAEEDA;
+    --orange-text: #633806;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a;
+      --bg2: #252522;
+      --bg3: #2e2e2b;
+      --text: #e8e8e0;
+      --text2: #9a9a90;
+      --text3: #6a6a62;
+      --border: rgba(255,255,255,0.1);
+      --border2: rgba(255,255,255,0.2);
+      --green-bg: #04342C;
+      --green-text: #9FE1CB;
+      --blue-bg: #042C53;
+      --blue-text: #B5D4F4;
+      --red-bg: #501313;
+      --red-text: #F7C1C1;
+      --orange-bg: #412402;
+      --orange-text: #FAC775;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+  header {
+    border-bottom: 0.5px solid var(--border);
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .logo {
+    width: 36px; height: 36px;
+    background: var(--green);
+    border-radius: var(--radius);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  header h1 { font-size: 16px; font-weight: 500; }
+  header span { font-size: 13px; color: var(--text2); margin-left: auto; }
+  .container { max-width: 860px; margin: 0 auto; padding: 2rem 1.5rem; }
+  .hero { margin-bottom: 3rem; }
+  .hero h2 { font-size: 28px; font-weight: 500; margin-bottom: 8px; }
+  .hero p { font-size: 15px; color: var(--text2); max-width: 560px; }
+  .section-label {
+    font-size: 11px; font-weight: 500; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--text3); margin-bottom: 12px;
+  }
+  .section { margin-bottom: 2.5rem; }
+  .env-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px; margin-bottom: 2rem;
+  }
+  .env-card {
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px; cursor: pointer;
+    transition: all .15s;
+    background: var(--bg);
+  }
+  .env-card:hover { border-color: var(--border2); background: var(--bg2); }
+  .env-card.selected { border: 2px solid var(--blue); background: var(--blue-bg); }
+  .env-card.selected .env-name { color: var(--blue-text); }
+  .env-card.selected .env-desc { color: var(--blue-text); opacity: .7; }
+  .env-name { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+  .env-desc { font-size: 12px; color: var(--text2); line-height: 1.4; }
+  .env-tag {
+    display: inline-block; font-size: 11px; padding: 2px 8px;
+    border-radius: 20px; margin-top: 8px; font-weight: 500;
+  }
+  .tag-green { background: var(--green-bg); color: var(--green-text); }
+  .tag-orange { background: var(--orange-bg); color: var(--orange-text); }
+  .tag-red { background: var(--red-bg); color: var(--red-text); }
+  .tag-blue { background: var(--blue-bg); color: var(--blue-text); }
+  .controls {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+    margin-bottom: 2rem;
+  }
+  @media (max-width: 540px) { .controls { grid-template-columns: 1fr; } }
+  .ctrl-group { display: flex; flex-direction: column; gap: 6px; }
+  .ctrl-label {
+    font-size: 13px; color: var(--text2);
+    display: flex; justify-content: space-between;
+  }
+  .ctrl-val { font-weight: 500; color: var(--text); }
+  input[type=range] {
+    width: 100%; accent-color: var(--green);
+    height: 4px; cursor: pointer;
+  }
+  .results {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px; margin-bottom: 1.5rem;
+  }
+  .metric {
+    background: var(--bg2);
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+  .metric-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+  .metric-val { font-size: 18px; font-weight: 500; }
+  .metric-val.good { color: var(--green); }
+  .metric-val.bad { color: var(--red); }
+  .metric-val.info { color: var(--blue); }
+  .info-box {
+    border-radius: var(--radius);
+    padding: 14px 16px; font-size: 13px; line-height: 1.7;
+    color: var(--text2); border: 0.5px solid var(--border);
+    background: var(--bg); margin-bottom: 1.5rem;
+  }
+  .info-box strong { color: var(--text); font-weight: 500; }
+  .divider { height: 0.5px; background: var(--border); margin: 2.5rem 0; }
+  .bar-wrap { margin-bottom: 1.5rem; }
+  .bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .bar-lbl { font-size: 13px; color: var(--text2); width: 120px; flex-shrink: 0; text-align: right; }
+  .bar-track {
+    flex: 1; height: 24px;
+    background: var(--bg2); border-radius: 4px; overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%; border-radius: 4px;
+    transition: width .4s ease;
+    display: flex; align-items: center;
+    justify-content: flex-end; padding-right: 8px;
+  }
+  .bar-fill span { font-size: 12px; font-weight: 500; color: #fff; white-space: nowrap; }
+  .highlight {
+    background: var(--orange-bg); color: var(--orange-text);
+    border-radius: var(--radius); padding: 12px 16px;
+    font-size: 13px; font-weight: 500; margin-bottom: 1.5rem;
+  }
+  .cta-btn {
+    display: inline-block;
+    background: var(--green); color: #fff;
+    border: none; border-radius: var(--radius);
+    padding: 10px 20px; font-size: 14px;
+    cursor: pointer; text-decoration: none;
+    font-family: inherit; transition: opacity .15s;
+  }
+  .cta-btn:hover { opacity: .85; }
+  footer {
+    border-top: 0.5px solid var(--border);
+    padding: 2rem; text-align: center;
+    font-size: 13px; color: var(--text3);
+  }
+  .tabs { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .tab-btn {
+    padding: 7px 16px; border-radius: 20px;
+    border: 0.5px solid var(--border);
+    font-size: 13px; cursor: pointer;
+    background: var(--bg); color: var(--text2);
+    font-family: inherit; transition: all .15s;
+  }
+  .tab-btn:hover { background: var(--bg2); }
+  .tab-btn.active { background: var(--green); color: #fff; border-color: var(--green); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .leaf-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px; margin-top: 1rem;
+  }
+  .leaf {
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius); padding: 12px 14px;
+    background: var(--bg2);
+  }
+  .leaf-name { font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+  .leaf-desc { font-size: 12px; color: var(--text2); line-height: 1.4; }
+  .badge {
+    display: inline-block; font-size: 11px;
+    padding: 2px 7px; border-radius: 20px;
+    margin-top: 6px; font-weight: 500;
+  }
+  .risk-low { background: var(--green-bg); color: var(--green-text); }
+  .risk-med { background: var(--orange-bg); color: var(--orange-text); }
+  .risk-high { background: var(--red-bg); color: var(--red-text); }
+  .branch {
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden; margin-bottom: 10px;
+    background: var(--bg);
+  }
+  .branch-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 16px; cursor: pointer; user-select: none;
+  }
+  .branch-header:hover { background: var(--bg2); }
+  .branch-icon {
+    width: 34px; height: 34px; border-radius: var(--radius);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .branch-title { font-size: 14px; font-weight: 500; flex: 1; }
+  .branch-sub { font-size: 12px; color: var(--text2); }
+  .chevron { color: var(--text3); transition: transform .2s; font-size: 14px; }
+  .chevron.open { transform: rotate(90deg); }
+  .branch-body { display: none; padding: 0 16px 16px; border-top: 0.5px solid var(--border); }
+  .branch-body.open { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">📊</div>
+  <h1>Finance — Outils & Concepts</h1>
+  <span>Outil pédagogique</span>
+</header>
+
+<div class="container">
+
+  <!-- HERO -->
+  <div class="hero">
+    <h2>Comprendre la finance, simplement</h2>
+    <p>Un simulateur interactif des enveloppes fiscales françaises et une carte mentale des grands types d'investissements — pour apprendre à son rythme.</p>
+  </div>
+
+  <!-- NAVIGATION ONGLETS -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('simulateur', this)">Simulateur fiscal</button>
+    <button class="tab-btn" onclick="switchTab('carte', this)">Carte des investissements</button>
+  </div>
+
+  <!-- ===== ONGLET 1 : SIMULATEUR ===== -->
+  <div class="tab-panel active" id="tab-simulateur">
+
+    <div class="section">
+      <div class="section-label">Choisir une enveloppe</div>
+      <div class="env-grid">
+        <div class="env-card selected" onclick="selectEnv('pea',this)">
+          <div class="env-name">PEA</div>
+          <div class="env-desc">Actions & ETF européens</div>
+          <span class="env-tag tag-green">Exonéré après 5 ans</span>
+        </div>
+        <div class="env-card" onclick="selectEnv('av',this)">
+          <div class="env-name">Assurance-vie</div>
+          <div class="env-desc">Fonds euros + unités de compte</div>
+          <span class="env-tag tag-green">Avantage successoral</span>
+        </div>
+        <div class="env-card" onclick="selectEnv('cto',this)">
+          <div class="env-name">CTO</div>
+          <div class="env-desc">Tous marchés, sans limite</div>
+          <span class="env-tag tag-red">Flat tax 30 %</span>
+        </div>
+        <div class="env-card" onclick="selectEnv('per',this)">
+          <div class="env-name">PER</div>
+          <div class="env-desc">Retraite, argent bloqué</div>
+          <span class="env-tag tag-orange">Déduction à l'entrée</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Paramètres</div>
+      <div class="controls">
+        <div class="ctrl-group">
+          <div class="ctrl-label">Mise initiale <span class="ctrl-val" id="lbl-mise">5 000 €</span></div>
+          <input type="range" min="0" max="50000" step="500" value="5000" id="sl-mise" oninput="update()">
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label">Versement mensuel <span class="ctrl-val" id="lbl-mensuel">200 €</span></div>
+          <input type="range" min="20" max="1000" step="10" value="200" id="sl-mensuel" oninput="update()">
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label">Durée <span class="ctrl-val" id="lbl-duree">10 ans</span></div>
+          <input type="range" min="1" max="30" step="1" value="10" id="sl-duree" oninput="update()">
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label">Rendement annuel <span class="ctrl-val" id="lbl-rdt">7 %</span></div>
+          <input type="range" min="1" max="15" step="1" value="7" id="sl-rdt" oninput="update()">
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label">Tranche d'imposition <span class="ctrl-val" id="lbl-tmi">30 %</span></div>
+          <input type="range" min="0" max="45" step="11" value="30" id="sl-tmi" oninput="update()">
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Résultats — <span id="env-name-title">PEA</span></div>
+      <div class="results">
+        <div class="metric"><div class="metric-label">Total versé</div><div class="metric-val info" id="r-verse">—</div></div>
+        <div class="metric"><div class="metric-label">Capital brut</div><div class="metric-val" id="r-brut">—</div></div>
+        <div class="metric"><div class="metric-label">Gain brut</div><div class="metric-val" id="r-gain">—</div></div>
+        <div class="metric"><div class="metric-label">Impôt payé</div><div class="metric-val bad" id="r-impot">—</div></div>
+        <div class="metric"><div class="metric-label">Capital net</div><div class="metric-val good" id="r-net">—</div></div>
+      </div>
+      <div class="info-box" id="info-box"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <div class="section-label">Comparaison des 4 enveloppes</div>
+      <div class="bar-wrap" id="bars"></div>
+      <div class="highlight" id="highlight-best"></div>
+    </div>
+
+  </div>
+
+  <!-- ===== ONGLET 2 : CARTE DES INVESTISSEMENTS ===== -->
+  <div class="tab-panel" id="tab-carte">
+
+    <div class="tabs" style="margin-bottom:1.5rem">
+      <button class="tab-btn active" onclick="switchCarte('epargne',this)">Épargne sécurisée</button>
+      <button class="tab-btn" onclick="switchCarte('bourse',this)">Bourse</button>
+      <button class="tab-btn" onclick="switchCarte('derives',this)">Produits dérivés</button>
+      <button class="tab-btn" onclick="switchCarte('reels',this)">Actifs réels</button>
+      <button class="tab-btn" onclick="switchCarte('instit',this)">Finance institutionnelle</button>
+    </div>
+
+    <!-- Épargne -->
+    <div class="tab-panel active" id="carte-epargne">
+      <div class="branch">
+        <div class="branch-header" onclick="toggleBranch(this)">
+          <div class="branch-icon" style="background:var(--green-bg)">💰</div>
+          <div><div class="branch-title">Livrets réglementés</div><div class="branch-sub">Capital garanti · Disponible à tout moment</div></div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="branch-body">
+          <div class="leaf-grid">
+            <div class="leaf"><div class="leaf-name">Livret A</div><div class="leaf-desc">Épargne de sécurité, disponible à tout moment, exonéré d'impôts. Plafond 22 950 €.</div><span class="badge risk-low">Risque nul</span></div>
+            <div class="leaf"><div class="leaf-name">LEP</div><div class="leaf-desc">Taux supérieur au Livret A, réservé aux revenus modestes. Plafond 10 000 €.</div><span class="badge risk-low">Risque nul</span></div>
+            <div class="leaf"><div class="leaf-name">LDDS</div><div class="leaf-desc">Complément du Livret A. Plafond 12 000 €. Finance des projets verts.</div><span class="badge risk-low">Risque nul</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="branch">
+        <div class="branch-header" onclick="toggleBranch(this)">
+          <div class="branch-icon" style="background:var(--blue-bg)">🏦</div>
+          <div><div class="branch-title">Comptes à terme & fonds euros</div><div class="branch-sub">Rendement fixé à l'avance</div></div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="branch-body">
+          <div class="leaf-grid">
+            <div class="leaf"><div class="leaf-name">CAT</div><div class="leaf-desc">Tu prêtes ton argent à la banque pour une durée fixée. Taux garanti, argent bloqué.</div><span class="badge risk-low">Risque nul</span></div>
+            <div class="leaf"><div class="leaf-name">Fonds euros</div><div class="leaf-desc">Capital garanti dans l'assurance-vie. Investi en obligations d'État par l'assureur.</div><span class="badge risk-low">Risque nul</span></div>
+            <div class="leaf"><div class="leaf-name">Obligations d'État (OAT)</div><div class="leaf-desc">Prêt direct à un État contre des intérêts réguliers (coupon). Base des fonds euros.</div><span class="badge risk-low">Risque faible</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bourse -->
+    <div class="tab-panel" id="carte-bourse">
+      <div class="branch">
+        <div class="branch-header" onclick="toggleBranch(this)">
+          <div class="branch-icon" style="background:var(--blue-bg)">📈</div>
+          <div><div class="branch-title">Actions</div><div class="branch-sub">Tu deviens copropriétaire d'une entreprise</div></div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="branch-body">
+          <div class="leaf-grid">
+            <div class="leaf"><div class="leaf-name">Actions individuelles</div><div class="leaf-desc">Apple, LVMH, Airbus... Si l'entreprise performe, ton action monte. Dividendes possibles.</div><span class="badge risk-med">Risque modéré-élevé</span></div>
+            <div class="leaf"><div class="leaf-name">Dividendes</div><div class="leaf-desc">Part des bénéfices reversée aux actionnaires. Stratégie de revenus passifs réguliers.</div><span class="badge risk-med">Risque modéré</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="branch">
+        <div class="branch-header" onclick="toggleBranch(this)">
+          <div class="branch-icon" style="background:var(--green-bg)">📊</div>
+          <div><div class="branch-title">Fonds & ETF</div><div class="branch-sub">Investir dans un panier d'actifs diversifié</div></div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="branch-body">
+          <div class="leaf-grid">
+            <div class="leaf"><div class="leaf-name">ETF (fonds indiciels)</div><div class="leaf-desc">Copie un indice (MSCI World, S&P 500, CAC 40). Frais très faibles, idéal long terme.</div><span class="badge risk-med">Risque modéré</span></div>
+            <div class="leaf"><div class="leaf-name">OPCVM / SICAV</div><div class="leaf-desc">Fonds gérés activement par des professionnels. Frais plus élevés que les ETF.</div><span class="badge risk-med">Risque modéré</span></div>
+            <div class="leaf"><div class="leaf-name">ETF baissiers</div><div class="leaf-desc">Gagne quand un indice baisse. Outil de couverture ou spéculation court terme.</div><span class="badge risk-high">Risque élevé</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="branch">
+        <div class="branch-header" onclick="toggleBranch(this)">
+          <div class="branch-icon" style="background:var(--orange-bg)">📉</div>
+          <div><div class="branch-title">Obligations</div><div class="branch-sub">Prêter de l'argent contre des intérêts</div></div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="branch-body">
+          <div class="leaf-grid">
+            <div class="leaf"><div class="leaf-name">Obligations d'État</div><div class="leaf-desc">Prêt à un gouvernement, très sûr pour les pays solides. Base des fonds euros.</div><span class="badge risk-low">Risque faible</span></div>
+            <div class="leaf"><div class="leaf-name">Obligations corporate</div><div class="leaf-desc">Prêt à une entreprise. Plus risqué mais mieux rémunéré selon la notation (high yield).</div><span class="badge risk-med">Risque modéré-élevé</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dérivés -->
+    <div class="tab-panel" id="carte-derives">
+      <div class="branch">
+        <div class="branch-header" onclick="toggleBranch(this)">
+          <div class="branch-icon" style="background:var(--red-bg)">🎯</div>
+          <div><div class="branch-title">Options</div><div class="branch-sub">Droit d'acheter ou vendre à un prix fixé</div></div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="branch-body">
+          <div class="leaf-grid">
+            <div class="leaf"><div class="leaf-name">Call</div><div class="leaf-desc">Droit d'acheter un actif à un prix fixé. Pari sur la hausse. Perte limitée à la prime.</div><span class="badge risk-high">Risque élevé</span></div>
+            <div class="leaf"><div class="leaf-name">Put</div><div class="leaf-desc">Droit de vendre un actif à un prix fixé. Pari sur la baisse ou protection de portefeuille.</div><span class="badge risk-high">Risque élevé</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="branch">
+        <div class="branch-header" onclick="toggleBranch(this)">
+          <div class="branch-icon" style="background:var(--red-bg)">📌</div>
+          <div><div class="branch-title">Futures, CDS & Swaps</div><div class="branch-sub">Contrats sur prix futurs ou risques</div></div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="branch-body">
+          <div class="leaf-grid">
+            <div class="leaf"><div class="leaf-name">Futures</div><div class="leaf-desc">Engagement d'acheter/vendre à une date future à un prix fixé aujourd'hui. Pétrole, indices, devises.</div><span class="badge risk-high">Risque très élevé</span></div>
+            <div class="leaf"><div class="leaf-name">CDS</div><div class="leaf-desc">Assurance contre la faillite d'une entreprise ou d'un État. Rendu célèbre par The Big Short.</div><span class="badge risk-high">Risque très élevé</span></div>
+            <div class="leaf"><div class="leaf-name">Swaps de taux</div><div class="leaf-desc">Échange de flux entre taux fixe et variable. Réservé aux institutions financières.</div><span class="badge risk-high">Risque très élevé</span></div>
+            <div class="leaf"><div class="leaf-name">Warrants & turbos</div><div class="leaf-desc">Levier extrême. Un seuil de désactivation peut rendre le produit nul instantanément.</div><span class="badge risk-high">Risque extrême</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actifs réels -->
+    <div class="tab-panel" id="carte-reels">
+      <div class="branch">
+        <div class="branch-header" onclick="toggleBranch(this)">
+          <div class="branch-icon" style="background:var(--green-bg)">🏠</div>
+          <div><div class="branch-title">Immobilier</div><div class="branch-sub">Investissement dans la pierre</div></div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="branch-body">
+          <div class="leaf-grid">
+            <div class="leaf"><div class="leaf-name">Locatif</div><div class="leaf-desc">Acheter pour louer. Loyers remboursent le crédit. Effet de levier bancaire.</div><span class="badge risk-med">Risque modéré</span></div>
+            <div class="leaf"><div class="leaf-name">SCPI</div><div class="leaf-desc">Pierre papier : tu achètes des parts d'une société qui détient des immeubles.</div><span class="badge risk-med">Risque modéré</span></div>
+            <div class="leaf"><div class="leaf-name">Achat-revente</div><div class="leaf-desc">Acheter, rénover, revendre avec plus-value. Nécessite expertise et capital.</div><span class="badge risk-high">Risque élevé</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="branch">
+        <div class="branch-header" onclick="toggleBranch(this)">
+          <div class="branch-icon" style="background:var(--orange-bg)">🪨</div>
+          <div><div class="branch-title">Matières premières, or & crypto</div><div class="branch-sub">Actifs tangibles et numériques</div></div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="branch-body">
+          <div class="leaf-grid">
+            <div class="leaf"><div class="leaf-name">Or</div><div class="leaf-desc">Valeur refuge en période de crise. ETF or = façon simple d'y accéder.</div><span class="badge risk-med">Risque modéré</span></div>
+            <div class="leaf"><div class="leaf-name">Matières premières</div><div class="leaf-desc">Pétrole, cuivre, blé, lithium... Très sensibles à la géopolitique.</div><span class="badge risk-high">Risque élevé</span></div>
+            <div class="leaf"><div class="leaf-name">Bitcoin / Ethereum</div><div class="leaf-desc">Cryptos les plus connues. Très volatiles — peuvent perdre 70-80 % en quelques mois.</div><span class="badge risk-high">Risque extrême</span></div>
+            <div class="leaf"><div class="leaf-name">Forêts & terres agricoles</div><div class="leaf-desc">GFI/GFA : avantages fiscaux successoraux. Actif tangible, rendement faible mais stable.</div><span class="badge risk-low">Risque faible</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Institutionnel -->
+    <div class="tab-panel" id="carte-instit">
+      <div class="branch">
+        <div class="branch-header" onclick="toggleBranch(this)">
+          <div class="branch-icon" style="background:var(--red-bg)">🏛️</div>
+          <div><div class="branch-title">Hedge funds</div><div class="branch-sub">Fonds spéculatifs pour investisseurs très riches</div></div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="branch-body">
+          <div class="leaf-grid">
+            <div class="leaf"><div class="leaf-name">Long / Short</div><div class="leaf-desc">Acheter les actions qui montent, shorter celles qui baissent. Gain dans les deux sens.</div><span class="badge risk-high">Risque très élevé</span></div>
+            <div class="leaf"><div class="leaf-name">Trading haute fréquence</div><div class="leaf-desc">Algorithmes, milliers de trades par seconde. Firmes comme Citadel. Inaccessible aux particuliers.</div><span class="badge risk-high">Institutionnel</span></div>
+            <div class="leaf"><div class="leaf-name">Arbitrage</div><div class="leaf-desc">Exploiter les micro-écarts de prix d'un même actif sur deux marchés différents.</div><span class="badge risk-low">Faible en théorie</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="branch">
+        <div class="branch-header" onclick="toggleBranch(this)">
+          <div class="branch-icon" style="background:var(--blue-bg)">🏢</div>
+          <div><div class="branch-title">Private equity & venture capital</div><div class="branch-sub">Investir dans des entreprises non cotées</div></div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="branch-body">
+          <div class="leaf-grid">
+            <div class="leaf"><div class="leaf-name">Private equity (LBO)</div><div class="leaf-desc">Racheter, restructurer, revendre des entreprises. Argent bloqué 7-10 ans.</div><span class="badge risk-high">Risque élevé</span></div>
+            <div class="leaf"><div class="leaf-name">Venture capital</div><div class="leaf-desc">Financer des startups. 9 sur 10 échouent, mais la 10e peut x100. Ex : Airbnb.</div><span class="badge risk-high">Risque très élevé</span></div>
+            <div class="leaf"><div class="leaf-name">Crowdfunding</div><div class="leaf-desc">Version grand public : investir dans des PME via Wiseed, October, Tudigo...</div><span class="badge risk-high">Risque élevé</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  Outil pédagogique — Les simulations sont indicatives et ne constituent pas un conseil en investissement.
+</footer>
+
+<script>
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel[id^="tab-"]').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tabs:first-of-type .tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function switchCarte(id, btn) {
+  document.querySelectorAll('[id^="carte-"]').forEach(p => p.classList.remove('active'));
+  btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('carte-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function toggleBranch(header) {
+  const chevron = header.querySelector('.chevron');
+  const body = header.nextElementSibling;
+  const open = body.classList.toggle('open');
+  chevron.classList.toggle('open', open);
+}
+
+const envs = {
+  pea: {
+    name: 'PEA',
+    calcNet: (brut, gain, mise, mensuel, duree, tmi) => duree >= 5 ? brut - gain * 0.172 : brut - gain * 0.30,
+    info: (duree) => duree >= 5
+      ? '<strong>PEA après 5 ans :</strong> tes gains sont exonérés d\'impôt sur le revenu. Tu paies uniquement les prélèvements sociaux (17,2 %). Plafond : 150 000 €. L\'enveloppe idéale pour un ETF monde sur le long terme.'
+      : '<strong>PEA avant 5 ans :</strong> retrait avant 5 ans = flat tax 30 % sur les gains + clôture du PEA. Il faut absolument attendre 5 ans pour profiter de l\'exonération.'
+  },
+  av: {
+    name: 'Assurance-vie',
+    calcNet: (brut, gain, mise, mensuel, duree, tmi) => {
+      if (duree >= 8) { const a = Math.min(gain, 4600); return brut - Math.max(gain - a, 0) * 0.172 - Math.max(gain - a, 0) * 0.075; }
+      return brut - gain * 0.30;
+    },
+    info: (duree) => duree >= 8
+      ? '<strong>Assurance-vie après 8 ans :</strong> abattement de 4 600 € sur les gains (9 200 € en couple). Au-delà : 7,5 % + 17,2 % de PS. Énorme avantage successoral : jusqu\'à 152 500 € transmis sans droits par bénéficiaire.'
+      : '<strong>Assurance-vie avant 8 ans :</strong> flat tax 30 % en cas de retrait. L\'avantage fiscal ne s\'active pleinement qu\'après 8 ans.'
+  },
+  cto: {
+    name: 'CTO',
+    calcNet: (brut, gain) => brut - gain * 0.30,
+    info: () => '<strong>Compte-titres ordinaire :</strong> flat tax de 30 % sur tous les gains, toujours. Aucune restriction d\'actifs ni de plafond. Utile pour les actions américaines et ETF non éligibles au PEA.'
+  },
+  per: {
+    name: 'PER',
+    calcNet: (brut, gain, mise, mensuel, duree, tmi) => {
+      const totalVerse = mise + mensuel * 12 * duree;
+      return brut - brut * (tmi / 100) - brut * 0.172 + totalVerse * (tmi / 100);
+    },
+    info: (duree, tmi) => tmi > 0
+      ? `<strong>PER :</strong> chaque euro versé te rembourse ${tmi} % en impôts cette année. À la sortie, tout le capital est imposé à ton taux marginal + 17,2 %. Gagnant si tu passes d'une tranche haute aujourd'hui à une tranche basse à la retraite.`
+      : '<strong>PER à 0 % :</strong> sans impôts à déduire, le PER perd tout son intérêt. Mieux vaut un PEA ou une assurance-vie.'
+  }
+};
+
+let currentEnv = 'pea';
+
+function selectEnv(key, el) {
+  currentEnv = key;
+  document.querySelectorAll('.env-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  update();
+}
+
+function fmt(n) { return Math.round(n).toLocaleString('fr-FR') + ' €'; }
+
+function calcBrut(mise, mensuel, rdt, duree) {
+  const rdtM = rdt / 100 / 12;
+  let capital = mise;
+  for (let i = 0; i < duree * 12; i++) capital = capital * (1 + rdtM) + mensuel;
+  return capital;
+}
+
+function update() {
+  const mise = parseFloat(document.getElementById('sl-mise').value);
+  const mensuel = parseFloat(document.getElementById('sl-mensuel').value);
+  const duree = parseInt(document.getElementById('sl-duree').value);
+  const rdt = parseInt(document.getElementById('sl-rdt').value);
+  const tmi = parseInt(document.getElementById('sl-tmi').value);
+
+  document.getElementById('lbl-mise').textContent = fmt(mise);
+  document.getElementById('lbl-mensuel').textContent = fmt(mensuel);
+  document.getElementById('lbl-duree').textContent = duree + ' an' + (duree > 1 ? 's' : '');
+  document.getElementById('lbl-rdt').textContent = rdt + ' %';
+  document.getElementById('lbl-tmi').textContent = tmi + ' %';
+
+  const totalVerse = mise + mensuel * 12 * duree;
+  const brut = calcBrut(mise, mensuel, rdt, duree);
+  const gain = brut - totalVerse;
+  const env = envs[currentEnv];
+  const net = env.calcNet(brut, gain, mise, mensuel, duree, tmi);
+  const impot = Math.max(brut - net, 0);
+
+  document.getElementById('env-name-title').textContent = env.name;
+  document.getElementById('r-verse').textContent = fmt(totalVerse);
+  document.getElementById('r-brut').textContent = fmt(brut);
+  document.getElementById('r-gain').textContent = '+' + fmt(Math.max(gain, 0));
+  document.getElementById('r-impot').textContent = '-' + fmt(impot);
+  document.getElementById('r-net').textContent = fmt(net);
+  document.getElementById('info-box').innerHTML = env.info(duree, tmi);
+
+  const results = {};
+  let maxNet = 0, bestKey = 'pea';
+  for (const [k, e] of Object.entries(envs)) {
+    const n = e.calcNet(brut, gain, mise, mensuel, duree, tmi);
+    results[k] = Math.max(n, 0);
+    if (results[k] > maxNet) { maxNet = results[k]; bestKey = k; }
+  }
+
+  const colors = { pea: '#1D9E75', av: '#378ADD', cto: '#E24B4A', per: '#BA7517' };
+  let html = '';
+  for (const [k, v] of Object.entries(results).sort((a, b) => b[1] - a[1])) {
+    const pct = Math.round((v / maxNet) * 100);
+    html += `<div class="bar-row"><div class="bar-lbl">${envs[k].name}</div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${colors[k]}"><span>${fmt(v)}</span></div></div></div>`;
+  }
+  document.getElementById('bars').innerHTML = html;
+  document.getElementById('highlight-best').textContent =
+    `Meilleure enveloppe dans ta situation : ${envs[bestKey].name} — ${fmt(results[bestKey])} net après impôts`;
+}
+
+update();
+</script>
+</body>
+</html>
